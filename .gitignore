@@ -1,7 +1,11 @@
 .pio/
-.vscode
+.vscode/
 .env
-.gitignore
 node_modules/
-__pycache__
-.venv
+__pycache__/
+.venv/
+# Local device credentials
+include/TremorSecrets.h
+# Local database and generated output
+ai_dashboard/backend/profiles.db
+*.log

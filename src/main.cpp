@@ -7,17 +7,9 @@
 #include <math.h>
 
 // ----------------------- CONFIG -----------------------
-// Access-Point fallback (used when STA connection fails)
-const char *AP_SSID = "TremorDevice";
-const char *AP_PASS = "12345678";
-
-// ── Station mode (home / office WiFi) ──
-// Change these to YOUR WiFi credentials so the ESP32 joins your
-// existing network. Your laptop stays on the same WiFi with internet.
-// If the ESP32 can't connect within the timeout, it falls back to AP mode.
-const char *STA_SSID = "Yuri";      // ← change this
-const char *STA_PASS = "aadit7621";   // ← change this
-const unsigned long STA_TIMEOUT_MS = 10000;    // 10 s connection timeout
+// Keep local Wi-Fi credentials in the ignored include/TremorSecrets.h file.
+#include <TremorSecrets.h>
+const unsigned long STA_TIMEOUT_MS = 10000;
 
 AsyncWebServer server(80);
 AsyncEventSource events("/events");
@@ -210,11 +202,15 @@ void setup(){
 
   // ── WiFi: try Station mode first, fall back to AP ──────────────
   WiFi.mode(WIFI_STA);
-  WiFi.begin(STA_SSID, STA_PASS);
-  Serial.print("Connecting to WiFi");
+  if (STA_SSID[0] != 0) {
+    WiFi.begin(STA_SSID, STA_PASS);
+  } else {
+    Serial.println("No station credentials configured; starting development access point");
+  }
+  if (STA_SSID[0] != 0) Serial.print("Connecting to WiFi");
 
   unsigned long wifiStart = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - wifiStart < STA_TIMEOUT_MS) {
+  while (STA_SSID[0] != 0 && WiFi.status() != WL_CONNECTED && millis() - wifiStart < STA_TIMEOUT_MS) {
     delay(500);
     Serial.print(".");
     digitalWrite(LED_PIN, !digitalRead(LED_PIN));  // blink while connecting
@@ -232,10 +228,10 @@ void setup(){
     }
   } else {
     Serial.println();
-    Serial.println("STA failed - starting AP mode");
+    Serial.println("Starting AP mode (open network; development use only)");
     WiFi.disconnect();
     WiFi.mode(WIFI_AP);
-    WiFi.softAP(AP_SSID, AP_PASS);
+    WiFi.softAP(AP_SSID);
     Serial.print("AP IP: ");
     Serial.println(WiFi.softAPIP());
   }
